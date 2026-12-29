@@ -5,7 +5,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node index.js",
-    "format": "npx oxfmt"
+    "format": "npx oxfmt",
+    "test:contract:provider": "npx vitest run tests/contract/provider",
+    "test:contract:consumer": "npx vitest run tests/contract/consumer/*.consumer.spec.ts",
+    "pact:publish": "npx pact-broker publish tests/contract/pact/pacts --consumer-app-version=1.0.0 --broker-base-url=http://127.0.0.1:9292",
+    "test:provider:ci": "npx start-server-and-test start http://localhost:3001/books test:contract:provider",
+    "test:contract": "npm run test:contract:consumer && npm run test:contract:provider"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +24,12 @@
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "oxfmt": "^0.57.0"
+    "@pact-foundation/pact": "^17.1.6",
+    "@pact-foundation/pact-cli": "^19.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.57.0",
+    "start-server-and-test": "^3.0.13",
+    "vitest": "^5.1.2"
   }
 }

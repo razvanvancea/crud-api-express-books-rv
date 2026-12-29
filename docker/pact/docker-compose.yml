@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pact_broker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pact_broker
+    volumes:
+      - pact-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pact_broker -d pact_broker']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pact-broker:
+    image: pactfoundation/pact-broker:2.137.0-pactbroker2.118.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:9292:9292'
+    environment:
+      PACT_BROKER_PORT: '9292'
+      PACT_BROKER_DATABASE_URL: postgres://pact_broker:${POSTGRES_PASSWORD}@postgres/pact_broker
+      PACT_BROKER_DATABASE_CONNECT_MAX_RETRIES: '5'
+      PACT_BROKER_BASE_URL: 'http://localhost:9292 http://127.0.0.1:9292 http://pact-broker:9292'
+
+volumes:
+  pact-postgres-data:
