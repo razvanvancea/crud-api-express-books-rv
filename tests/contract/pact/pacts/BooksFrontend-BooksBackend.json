@@ -4,6 +4,41 @@
   },
   "interactions": [
     {
+      "description": "a login request",
+      "request": {
+        "body": {
+          "email": "admin@admin.com",
+          "password": "learnwithrv"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/auth/login"
+      },
+      "response": {
+        "body": {
+          "token": "mock-jwt-token"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.token": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
       "description": "a request for books",
       "request": {
         "method": "GET",
@@ -76,6 +111,66 @@
         "matchingRules": {
           "body": {
             "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for private books",
+      "request": {
+        "headers": {
+          "Authorization": "Bearer mock-jwt-token"
+        },
+        "method": "GET",
+        "path": "/private/books"
+      },
+      "response": {
+        "body": [
+          {
+            "author": "Book author",
+            "id": 1,
+            "title": "Book title"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].author": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$[*].title": {
               "combine": "AND",
               "matchers": [
                 {
