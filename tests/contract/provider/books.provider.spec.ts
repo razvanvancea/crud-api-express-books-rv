@@ -1,5 +1,3 @@
-// tests/contract/provider/products.provider.pact.spec.ts
-
 import { describe, it } from 'vitest';
 import { Verifier } from '@pact-foundation/pact';
 
