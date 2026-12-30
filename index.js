@@ -27,7 +27,7 @@ let books = [
 // Swagger setup
 const swaggerOptions = {
   definition: {
-    openapi: '3.0.0',
+    openapi: '3.1.0',
     info: {
       title: 'Books API',
       version: '1.0.0',
@@ -39,7 +39,47 @@ const swaggerOptions = {
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    customCss: `
+      .query-operation {
+        border: 1px solid #49cc90;
+        border-radius: 4px;
+        margin: 20px 20px 0;
+        padding: 16px;
+      }
+      .query-operation h3 {
+        margin: 0 0 8px;
+      }
+      .query-operation code {
+        background: #49cc90;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 3px;
+      }
+    `,
+    customJsStr: `
+      (function addQueryOperation() {
+        var container = document.querySelector('.swagger-ui');
+        if (!container) {
+          setTimeout(addQueryOperation, 100);
+          return;
+        }
+        if (document.querySelector('.query-operation')) return;
+
+        var operation = document.createElement('section');
+        operation.className = 'query-operation';
+        operation.innerHTML =
+          '<h3><code>QUERY</code> /books</h3>' +
+          '<p>Query books by title or author. Send filters in the JSON request body.</p>' +
+          '<pre>QUERY /books\\nContent-Type: application/json\\n\\n{"author":"orwell"}</pre>';
+        container.appendChild(operation);
+      })();
+    `,
+  })
+);
 
 // Health check endpoint
 /**
@@ -153,6 +193,63 @@ app.post('/books', (req, res) => {
  */
 app.get('/books', (req, res) => {
   res.json(books);
+});
+
+// QUERY books using filters supplied in the request body
+/**
+ * @swagger
+ * /books:
+ *   query:
+ *     summary: Query books by title or author
+ *     description: HTTP QUERY is safe and idempotent; filters are sent in the JSON request body.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: 1984
+ *               author:
+ *                 type: string
+ *                 example: George Orwell
+ *     responses:
+ *       200:
+ *         description: Matching books
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                   title:
+ *                     type: string
+ *                   author:
+ *                     type: string
+ *       400:
+ *         description: Invalid or missing filter
+ */
+app.query('/books', (req, res) => {
+  const { title, author } = req.body || {};
+
+  if (typeof title !== 'string' && typeof author !== 'string') {
+    return res.status(400).json({ message: 'Provide a title or author filter.' });
+  }
+
+  const titleFilter = typeof title === 'string' ? title.toLowerCase() : null;
+  const authorFilter = typeof author === 'string' ? author.toLowerCase() : null;
+  const matches = books.filter((book) => {
+    const matchesTitle = titleFilter === null || book.title.toLowerCase().includes(titleFilter);
+    const matchesAuthor = authorFilter === null || book.author.toLowerCase().includes(authorFilter);
+    return matchesTitle && matchesAuthor;
+  });
+
+  res.json(matches);
 });
 
 // READ all books (random-failure - 25% chance of 500 error)
